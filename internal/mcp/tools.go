@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -377,9 +378,15 @@ func CommitImageImport(
 		if frameIndex >= len(targetAb.Frames) && len(targetAb.Frames) > 0 {
 			frameIndex = len(targetAb.Frames) - 1
 		}
-		updated, lid, err := st.AddLayer(projectID, targetAb.ID, frameIndex, layerName, false, false)
-		if err != nil {
-			return pixel.Artboard{}, "", 0, err
+		updated, lid := targetAb, ""
+		if frameIndex < len(targetAb.Frames) {
+			lid = store.EmptyLayerID(targetAb.Width, targetAb.Height, targetAb.Frames[frameIndex])
+		}
+		if lid == "" {
+			updated, lid, err = st.AddLayer(projectID, targetAb.ID, frameIndex, layerName, false, false)
+			if err != nil {
+				return pixel.Artboard{}, "", 0, err
+			}
 		}
 		srcBuf := pixel.NewPixelBufferFromEncoded(width, height, pixelsEncoded)
 		fitBuf := pixel.NewPixelBuffer(updated.Width, updated.Height)
@@ -779,7 +786,7 @@ func (e *LocalExecutor) handleArtboardManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(ab)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(ab, 0)})
 
 	case "get":
 		ab, err := e.Store.ResolveArtboard(pid, strVal(args, "artboardId", ""))
@@ -797,7 +804,7 @@ func (e *LocalExecutor) handleArtboardManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, 0)})
 
 	case "resize":
 		ab, err := e.Store.ResolveArtboard(pid, strVal(args, "artboardId", ""))
@@ -811,7 +818,7 @@ func (e *LocalExecutor) handleArtboardManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, 0)})
 
 	case "duplicate":
 		ab, err := e.Store.ResolveArtboard(pid, strVal(args, "artboardId", ""))
@@ -822,7 +829,7 @@ func (e *LocalExecutor) handleArtboardManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, 0)})
 
 	case "delete":
 		ab, err := e.Store.ResolveArtboard(pid, strVal(args, "artboardId", ""))
@@ -865,49 +872,49 @@ func (e *LocalExecutor) handleLayerManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"layerId": createdID, "artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"layerId": createdID, "artboard": briefArtboard(updated, fi)})
 
 	case "update":
 		updated, err := e.Store.UpdateLayer(pid, ab.ID, fi, lid, args)
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, fi)})
 
 	case "delete":
 		updated, err := e.Store.DeleteLayer(pid, ab.ID, fi, lid)
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, fi)})
 
 	case "reorder":
 		updated, err := e.Store.ReorderLayers(pid, ab.ID, fi, strSliceArg(args, "orderIds"))
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, fi)})
 
 	case "duplicate":
 		updated, err := e.Store.DuplicateLayer(pid, ab.ID, fi, lid)
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, fi)})
 
 	case "merge_down":
 		updated, err := e.Store.MergeLayerDown(pid, ab.ID, fi, lid)
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, fi)})
 
 	case "flatten":
 		updated, err := e.Store.FlattenArtboardFrame(pid, ab.ID, fi)
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, fi)})
 
 	default:
 		return errorResult(fmt.Sprintf("unsupported layer_manage action: %s", action))
@@ -938,35 +945,35 @@ func (e *LocalExecutor) handleFrameManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"frameIndex": newIdx, "artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"frameIndex": newIdx, "artboard": briefArtboard(updated, newIdx)})
 
 	case "duplicate":
 		updated, newIdx, err := e.Store.DuplicateFrame(pid, ab.ID, intVal(args, "frameIndex", 0))
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"frameIndex": newIdx, "artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"frameIndex": newIdx, "artboard": briefArtboard(updated, newIdx)})
 
 	case "delete":
 		updated, err := e.Store.DeleteFrame(pid, ab.ID, intVal(args, "frameIndex", 0))
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, intVal(args, "frameIndex", 0))})
 
 	case "reorder":
 		updated, err := e.Store.ReorderFrames(pid, ab.ID, intVal(args, "fromIndex", 0), intVal(args, "toIndex", 0))
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, intVal(args, "frameIndex", 0))})
 
 	case "update":
 		updated, err := e.Store.UpdateFrame(pid, ab.ID, intVal(args, "frameIndex", 0), args)
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, intVal(args, "frameIndex", 0))})
 
 	case "set_tags":
 		var tags []pixel.AnimationTag
@@ -1009,7 +1016,7 @@ func (e *LocalExecutor) handleFrameManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, intVal(args, "frameIndex", 0))})
 
 	default:
 		return errorResult(fmt.Sprintf("unsupported frame_manage action: %s", action))
@@ -1260,7 +1267,7 @@ func (e *LocalExecutor) handleCompositeManage(args map[string]any) ToolResult {
 		if err != nil {
 			return errorResult(err.Error())
 		}
-		return jsonResult(map[string]any{"artboard": CompactArtboardSummary(updated)})
+		return jsonResult(map[string]any{"artboard": briefArtboard(updated, intVal(args, "frameIndex", 0))})
 
 	default:
 		return errorResult(fmt.Sprintf("unsupported composite_manage action: %s", action))
@@ -1426,9 +1433,7 @@ func (e *LocalExecutor) handleImportImage(args map[string]any) ToolResult {
 	}
 	var p ImageImportParams
 	_ = decodeStruct(args, &p)
-
-	preview, err := PreviewImageImport(e.Store, pid, p)
-	if err != nil {
+	if p.FilePath, err = hostPath(p.FilePath, runtime.GOOS); err != nil {
 		return errorResult(err.Error())
 	}
 
@@ -1436,6 +1441,16 @@ func (e *LocalExecutor) handleImportImage(args map[string]any) ToolResult {
 	if artboardName == "" && p.FilePath != "" {
 		base := filepath.Base(p.FilePath)
 		artboardName = strings.TrimSuffix(base, filepath.Ext(base))
+	}
+	_, hasW := intArg(args, "frameWidth")
+	_, hasH := intArg(args, "frameHeight")
+	if hasW || hasH || boolVal(args, "allFrames", false) {
+		return e.importFrames(pid, p, args, artboardName)
+	}
+
+	preview, err := PreviewImageImport(e.Store, pid, p)
+	if err != nil {
+		return errorResult(err.Error())
 	}
 
 	ab, lid, fi, err := CommitImageImport(
@@ -1455,11 +1470,11 @@ func (e *LocalExecutor) handleImportImage(args map[string]any) ToolResult {
 
 	asciiPreview, imgBlock := e.buildPreviewParts(pid, ab.ID, fi, strVal(args, "returnPreview", "none"))
 	payload := map[string]any{
-		"artboard":         CompactArtboardSummary(ab),
+		"artboard":         briefArtboard(ab, fi),
 		"layerId":          lid,
 		"sourceSize":       map[string]int{"width": preview.SourceWidth, "height": preview.SourceHeight},
 		"bgRemovedPixels":  preview.BgRemovedPixels,
-		"extractedPalette": preview.ExtractedPalette,
+		"extractedPalette": preview.ExtractedPalette[:min(8, len(preview.ExtractedPalette))],
 	}
 	if asciiPreview != nil {
 		payload["ascii"] = asciiPreview
@@ -1573,7 +1588,10 @@ func (e *LocalExecutor) handleExportArtboard(args map[string]any) ToolResult {
 	format := strings.ToLower(strVal(args, "format", "png"))
 	scale := max(1, min(32, intVal(args, "scale", 1)))
 	bgColor := strVal(args, "backgroundColor", "")
-	outputPath := strVal(args, "outputPath", "")
+	outputPath, err := hostPath(strVal(args, "outputPath", ""), runtime.GOOS)
+	if err != nil {
+		return errorResult(err.Error())
+	}
 	includeImage := boolVal(args, "includeImage", false)
 	safeName := SanitizeFilename(ab.Name)
 
@@ -1720,7 +1738,7 @@ func (e *LocalExecutor) handleHistoryManage(args map[string]any) ToolResult {
 	canUndo, canRedo := e.Store.GetHistoryState(ab.ID)
 	return jsonResult(map[string]any{
 		"action":   action,
-		"artboard": CompactArtboardSummary(updated),
+		"artboard": briefArtboard(updated, 0),
 		"history":  map[string]bool{"canUndo": canUndo, "canRedo": canRedo},
 	})
 }

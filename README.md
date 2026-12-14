@@ -82,7 +82,7 @@ Open **MCP** in the top-right corner of SpriteForge to copy the ready-to-paste c
 7. `batch_frames_draw` — draw/clone/patch multiple animation frames in one call.
 8. `composite_manage` — `place`, `batch_place`, `update`, `remove`, `layout` (`grid`/`row`/`column`/`tile`), and `flatten` child artboards inside composite scenes.
 9. `inspect_artboard` — cropped RLE ASCII grid, upscaled PNG with coordinate ruler grid (`showGrid: true`), summary, or multi-frame `contact_sheet`.
-10. `import_image` — import PNG/JPEG/WebP/GIF (`filePath`, `url`, `base64`) with background removal, pixel-art downscaling, quantization, and dithering.
+10. `import_image` — import PNG/JPEG/WebP/GIF (`filePath`, `url`, `base64`) with background removal, pixel-art downscaling, quantization, and dithering; `frameWidth`+`frameHeight` (sprite sheet) or `allFrames` (GIF) import a whole animation in one call.
 11. `remove_background` — remove background from existing layers/frames (`auto`, `color-key`, `magic-wand`, `checkerboard`, `saliency`).
 12. `export_artboard` — export `png`, animated `gif`, or `spritesheet` (`PNG + JSON`).
 13. `history_manage` — `undo` / `redo` per artboard.

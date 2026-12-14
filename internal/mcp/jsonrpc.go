@@ -114,8 +114,13 @@ func ToolDefinitions() []ToolDefinition {
 			}, "action", "artboardId"),
 		},
 		{
-			Name:        "draw_batch",
-			Description: "Execute an atomic batch of low-token drawing ops on a layer. Ops: clear, pixels, line, rect, ellipse, polygon, bezier, fill, ascii (supports rle & mirrorX), gradient, dither_fill, outline, shade, replace_color, mirror, shift, flip, rotate90, copy_region, text, remove_bg.",
+			Name: "draw_batch",
+			Description: "Execute an atomic batch of drawing ops on a layer. Each op is {op, ...fields}; colors are hex or a palette key. " +
+				"clear{color?} pixels{points} line{x1,y1,x2,y2,color,thickness?} rect{x,y,w,h,color,fill?,radius?} ellipse{cx,cy,rx,ry,color,fill?} " +
+				"polygon{points,color,fill?} bezier{points,color,thickness?} fill{x,y,color,tolerance?} ascii{x,y,rows,legend?,rle?,mirrorX?} " +
+				"gradient{from,to,x?,y?,w?,h?,direction?,dither?} dither_fill{colorA,colorB,x?,y?,w?,h?,pattern?} outline{color,connectivity?,inside?} " +
+				"shade{light?,strength?} replace_color{from,to} mirror{axis,sourceHalf?} shift{dx,dy,wrap?} flip{axis} rotate90{steps} " +
+				"copy_region{sourceArtboardId,sx,sy,sw,sh,dx,dy} text{x,y,text,color,scale?} remove_bg{mode?,tolerance?}.",
 			InputSchema: objSchema(map[string]any{
 				"projectId":            prop("string", "Project ID"),
 				"artboardId":           prop("string", "Artboard ID or exact name"),
@@ -212,7 +217,7 @@ func ToolDefinitions() []ToolDefinition {
 		},
 		{
 			Name:        "import_image",
-			Description: "Import PNG/JPEG/WebP/GIF from filePath, url, or base64 with optional background removal (auto, color-key, checkerboard, saliency), pixel-art downscaling, quantization, and dithering.",
+			Description: "Import PNG/JPEG/WebP/GIF from filePath, url, or base64 with optional background removal (auto, color-key, checkerboard, saliency), pixel-art downscaling, quantization, and dithering. Set frameWidth+frameHeight to import a sprite sheet, or allFrames for an animated GIF, as animation frames in one call.",
 			InputSchema: objSchema(map[string]any{
 				"projectId":           prop("string", "Project ID"),
 				"filePath":            prop("string", "Local file path"),
@@ -221,7 +226,11 @@ func ToolDefinitions() []ToolDefinition {
 				"targetArtboardId":    prop("string", "Optional existing artboard to import onto as a layer"),
 				"artboardName":        prop("string", "New artboard name"),
 				"layerName":           prop("string", "Layer name"),
-				"frameIndex":          prop("integer", "Target frame index"),
+				"frameIndex":          prop("integer", "Target frame index (first frame for multi-frame imports)"),
+				"frameWidth":          prop("integer", "Sprite sheet cell width; slices the sheet into frames"),
+				"frameHeight":         prop("integer", "Sprite sheet cell height"),
+				"allFrames":           prop("boolean", "Import every frame of an animated GIF (filePath only)"),
+				"durationMs":          prop("integer", "Frame duration for multi-frame imports"),
 				"removeBg":            prop("string", "Background removal mode", map[string]any{"enum": []string{"none", "auto", "color-key", "checkerboard", "saliency"}}),
 				"bgTolerance":         prop("number", "CIELAB DeltaE background tolerance (1-100)"),
 				"bgColor":             prop("string", "Hex color key for color-key mode"),
