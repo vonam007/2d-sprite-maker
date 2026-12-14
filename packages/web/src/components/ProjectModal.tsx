@@ -31,10 +31,10 @@ export const ProjectModal: React.FC = () => {
   const bundleInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!showProjectModal || !window.spriteDesktop) return;
-    window.spriteDesktop
-      .getInfo()
-      .then((info) => setWorkspaceDir(info.workspaceDir))
+    if (!showProjectModal) return;
+    api
+      .getRuntime()
+      .then((info) => setWorkspaceDir(info.dataDir))
       .catch(() => {});
   }, [showProjectModal]);
 
@@ -111,8 +111,8 @@ export const ProjectModal: React.FC = () => {
         </div>
 
         <div className="p-4 space-y-4 overflow-y-auto">
-          {/* Desktop Cross-OS Workspace Folder */}
-          {window.spriteDesktop && workspaceDir && (
+          {/* Cross-OS Workspace Folder */}
+          {workspaceDir && (
             <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-semibold text-emerald-300">
@@ -125,7 +125,9 @@ export const ProjectModal: React.FC = () => {
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => void window.spriteDesktop?.openWorkspace()}
+                  onClick={() =>
+                    void api.openWorkspace().catch((err) => addToast((err as Error).message, 'error'))
+                  }
                   className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1"
                 >
                   <FolderOpen className="w-3.5 h-3.5 text-cyan-400" />
@@ -134,8 +136,16 @@ export const ProjectModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={async () => {
-                    const next = await window.spriteDesktop?.chooseWorkspace();
-                    if (next) setWorkspaceDir(next);
+                    try {
+                      const res = await api.chooseWorkspace();
+                      if (res.changed) {
+                        setWorkspaceDir(res.dataDir);
+                        await useStudioStore.getState().init();
+                        addToast(`Switched workspace to ${res.dataDir}`, 'success');
+                      }
+                    } catch (err) {
+                      addToast((err as Error).message, 'error');
+                    }
                   }}
                   className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 flex items-center gap-1"
                 >

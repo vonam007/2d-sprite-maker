@@ -396,6 +396,34 @@ export const api = {
 
   getMcpActivity: () =>
     req<{ activity: McpActivityEntry[] }>('/api/mcp/activity'),
+
+  getRuntime: () =>
+    req<{
+      dataDir: string;
+      port: number;
+      baseUrl: string;
+      mode: string;
+      executablePath: string;
+      platform: string;
+      arch: string;
+      version: string;
+      mcpConfig: {
+        mcpServers: {
+          'sprite-maker': {
+            command: string;
+            args: string[];
+          };
+        };
+      };
+    }>('/api/runtime'),
+
+  openWorkspace: () =>
+    req<{ ok: boolean }>('/api/workspace/open', { method: 'POST' }),
+
+  chooseWorkspace: () =>
+    req<{ dataDir: string; changed: boolean }>('/api/workspace/choose', {
+      method: 'POST',
+    }),
 };
 
 export function connectWebSocket(

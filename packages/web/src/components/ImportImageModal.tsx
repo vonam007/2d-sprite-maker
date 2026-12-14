@@ -3,7 +3,6 @@ import {
   ImagePlus,
   Loader2,
   Pipette,
-  Sparkles,
   Upload,
   Wand2,
   X,
@@ -33,10 +32,6 @@ export const ImportImageModal: React.FC = () => {
 
   const [sourceDataUrl, setSourceDataUrl] = useState<string>('');
   const [sourceUrl, setSourceUrl] = useState<string>('');
-  const [aiCutoutCache, setAiCutoutCache] = useState<{
-    srcKey: string;
-    dataUrl: string;
-  } | null>(null);
 
   const [removeBg, setRemoveBg] = useState<BgRemovalMode>('auto');
   const [bgTolerance, setBgTolerance] = useState(24);
@@ -60,7 +55,6 @@ export const ImportImageModal: React.FC = () => {
   const [artboardName, setArtboardName] = useState('Imported Sprite');
 
   const [loadingPreview, setLoadingPreview] = useState(false);
-  const [aiStatus, setAiStatus] = useState<string>('');
   const [previewData, setPreviewData] = useState<{
     width: number;
     height: number;
@@ -111,61 +105,10 @@ export const ImportImageModal: React.FC = () => {
     const timer = setTimeout(async () => {
       setLoadingPreview(true);
       try {
-        let inputBase64 = sourceDataUrl || undefined;
-        let inputUrl = !sourceDataUrl ? sourceUrl.trim() : undefined;
-        let effectiveRemoveBg: BgRemovalMode = removeBg;
-
-        if (removeBg === 'ai') {
-          const cacheKey = sourceDataUrl || sourceUrl.trim();
-          if (aiCutoutCache && aiCutoutCache.srcKey === cacheKey) {
-            inputBase64 = aiCutoutCache.dataUrl;
-            inputUrl = undefined;
-            effectiveRemoveBg = 'none';
-          } else {
-            setAiStatus('Loading browser AI neural cutout model...');
-            try {
-              const { removeBackground } = await import(
-                '@imgly/background-removal'
-              );
-              const blobInput = sourceDataUrl
-                ? await fetch(sourceDataUrl).then((r) => r.blob())
-                : sourceUrl.trim();
-              const outBlob = await removeBackground(blobInput, {
-                progress: (key: string, cur: number, total: number) => {
-                  if (!cancelled && total > 0) {
-                    const pct = Math.round((cur / total) * 100);
-                    setAiStatus(`AI Segmenting (${key}): ${pct}%`);
-                  }
-                },
-              });
-              const outDataUrl = await new Promise<string>((resolve, reject) => {
-                const fr = new FileReader();
-                fr.onload = () => resolve(String(fr.result));
-                fr.onerror = reject;
-                fr.readAsDataURL(outBlob);
-              });
-              if (cancelled) return;
-              setAiCutoutCache({ srcKey: cacheKey, dataUrl: outDataUrl });
-              inputBase64 = outDataUrl;
-              inputUrl = undefined;
-              effectiveRemoveBg = 'none';
-            } catch (err) {
-              if (cancelled) return;
-              addToast(
-                `AI Neural model unavailable offline (${(err as Error).message}); falling back to Center Saliency`,
-                'info',
-              );
-              effectiveRemoveBg = 'saliency';
-            } finally {
-              if (!cancelled) setAiStatus('');
-            }
-          }
-        }
-
         const res = await api.previewImageImport(currentProject.id, {
-          base64: inputBase64,
-          url: inputUrl,
-          removeBg: effectiveRemoveBg,
+          base64: sourceDataUrl || undefined,
+          url: !sourceDataUrl ? sourceUrl.trim() : undefined,
+          removeBg,
           bgTolerance,
           bgColor:
             removeBg === 'color-key' || useCustomKey ? bgColor : undefined,
@@ -217,7 +160,6 @@ export const ImportImageModal: React.FC = () => {
     maxColors,
     dither,
     autoCrop,
-    aiCutoutCache,
     addToast,
   ]);
 
@@ -236,7 +178,6 @@ export const ImportImageModal: React.FC = () => {
 
       if (isNativeServerFmt) {
         setSourceUrl('');
-        setAiCutoutCache(null);
         setSourceDataUrl(rawDataUrl);
         return;
       }
@@ -250,12 +191,10 @@ export const ImportImageModal: React.FC = () => {
         const ctx = c.getContext('2d');
         ctx?.drawImage(img, 0, 0);
         setSourceUrl('');
-        setAiCutoutCache(null);
         setSourceDataUrl(c.toDataURL('image/png'));
       };
       img.onerror = () => {
         setSourceUrl('');
-        setAiCutoutCache(null);
         setSourceDataUrl(rawDataUrl);
       };
       img.src = rawDataUrl;
@@ -357,7 +296,6 @@ export const ImportImageModal: React.FC = () => {
                 value={sourceUrl}
                 onChange={(e) => {
                   setSourceDataUrl('');
-                  setAiCutoutCache(null);
                   setSourceUrl(e.target.value);
                 }}
                 placeholder="https://..."
@@ -409,7 +347,6 @@ export const ImportImageModal: React.FC = () => {
                   {loadingPreview && (
                     <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-1.5 z-10 text-xs text-slate-200">
                       <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
-                      {aiStatus && <span>{aiStatus}</span>}
                     </div>
                   )}
                   {previewData ? (
@@ -463,7 +400,6 @@ export const ImportImageModal: React.FC = () => {
                   [
                     ['none', 'None'],
                     ['auto', 'Auto Smart'],
-                    ['ai', 'AI Photo'],
                     ['color-key', 'Color Key'],
                     ['checkerboard', 'Checkerboard'],
                     ['saliency', 'Center Cutout'],
@@ -478,13 +414,12 @@ export const ImportImageModal: React.FC = () => {
                         : 'bg-[#161a24] border-slate-800 text-slate-300 hover:border-slate-700'
                     }`}
                   >
-                    {mode === 'ai' && <Sparkles className="w-3 h-3" />}
                     {label}
                   </button>
                 ))}
               </div>
 
-              {removeBg !== 'none' && removeBg !== 'ai' && (
+              {removeBg !== 'none' && (
                 <>
                   <label className="block text-[11px] text-slate-400">
                     Tolerance: <span className="font-mono text-slate-200">{bgTolerance}</span>

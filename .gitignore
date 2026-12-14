@@ -1,10 +1,10 @@
 node_modules/
 dist/
+internal/webui/dist/*
+!internal/webui/dist/.gitkeep
 data/projects/
 data/exports/
 data/.runtime.json
-/packages/desktop/release/
-/packages/desktop/build/
 /release/
 *.exe
 *.dmg

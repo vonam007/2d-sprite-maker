@@ -1,0 +1,8 @@
+{
+  "name": "SpriteForge — 2D Pixel Art Studio",
+  "short_name": "SpriteForge",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#10b981"
+}

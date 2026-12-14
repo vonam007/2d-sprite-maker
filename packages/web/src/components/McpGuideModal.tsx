@@ -1,44 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, Copy, Cpu, Terminal, X } from 'lucide-react';
-import type { DesktopInfo } from '../types/desktop';
+import { api } from '../api/client';
 import { useStudioStore } from '../store/studio';
 
 export const McpGuideModal: React.FC = () => {
   const { showMcpModal, setModal, mcpActivity, wsConnected } = useStudioStore();
   const [copied, setCopied] = useState<'stdio' | 'http' | null>(null);
-  const [desktopInfo, setDesktopInfo] = useState<DesktopInfo | null>(null);
-  const [runtimeInfo, setRuntimeInfo] = useState<{
-    dataDir: string;
-    port?: number;
-    baseUrl?: string;
-  } | null>(null);
+  const [runtimeInfo, setRuntimeInfo] = useState<Awaited<
+    ReturnType<typeof api.getRuntime>
+  > | null>(null);
 
   useEffect(() => {
     if (!showMcpModal) return;
-    if (window.spriteDesktop) {
-      window.spriteDesktop
-        .getInfo()
-        .then(setDesktopInfo)
-        .catch(() => {});
-    }
-    fetch('/api/runtime')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) setRuntimeInfo(d);
-      })
+    api
+      .getRuntime()
+      .then(setRuntimeInfo)
       .catch(() => {});
   }, [showMcpModal]);
 
   if (!showMcpModal) return null;
 
-  const stdioConfigObj = desktopInfo?.mcpConfig ?? {
+  const stdioConfigObj = runtimeInfo?.mcpConfig ?? {
     mcpServers: {
       'sprite-maker': {
-        command: 'node',
-        args: ['packages/server/dist/mcp-stdio.js'],
-        env: {
-          SPRITE_MAKER_DATA_DIR: runtimeInfo?.dataDir ?? './data',
-        },
+        command: 'spriteforge',
+        args: ['--mcp', '--data-dir', runtimeInfo?.dataDir ?? './data'],
       },
     },
   };
@@ -71,7 +57,7 @@ export const McpGuideModal: React.FC = () => {
           <div className="flex items-center gap-2">
             <Cpu className="w-4 h-4 text-emerald-400" />
             <h2 className="text-sm font-semibold text-white">
-              AI MCP Server (Stdio Zero-Port) & Live Activity
+              AI MCP Server (Go Single-Binary Stdio) & Live Activity
             </h2>
             <span
               className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
@@ -98,7 +84,7 @@ export const McpGuideModal: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Terminal className="w-3.5 h-3.5 text-emerald-400" />
                 <span className="font-semibold text-emerald-300">
-                  Stdio MCP Config (Khuyên dùng — Không chiếm port cố định)
+                  Stdio MCP Config (Khuyên dùng — 1 binary Go, 0 cổng, 0 Node.js)
                 </span>
               </div>
               <button
@@ -114,12 +100,9 @@ export const McpGuideModal: React.FC = () => {
               </button>
             </div>
             <p className="text-slate-400 text-[11px] leading-relaxed">
-              Giao tiếp qua <code className="text-slate-200">stdin/stdout</code> (mở 0 cổng). Khi app đang chạy trên cổng ngẫu nhiên{' '}
-              <code className="text-emerald-300">{runtimeInfo?.port ? `:${runtimeInfo.port}` : 'ephemeral'}</code>, tiến trình stdio tự động đọc{' '}
-              <code className="text-slate-200">.runtime.json</code> trong workspace để đồng bộ trực tiếp lên UI; nếu app đang tắt, AI vẫn đọc/vẽ trực tiếp vào thư mục dự án.
-              {desktopInfo && (
-                <> Dùng luôn runtime có sẵn trong app (<code className="text-cyan-300">ELECTRON_RUN_AS_NODE=1</code>), không cần cài thêm Node.js.</>
-              )}
+              Giao tiếp qua <code className="text-slate-200">stdin/stdout</code> (không chiếm port). Khi app đang chạy trên cổng ngẫu nhiên{' '}
+              <code className="text-emerald-300">{runtimeInfo?.port ? `:${runtimeInfo.port}` : 'ephemeral'}</code>, tiến trình <code className="text-cyan-300">--mcp</code> tự đọc{' '}
+              <code className="text-slate-200">.runtime.json</code> trong workspace để vẽ live lên UI qua WebSocket; nếu app đang tắt, nó vẫn ghi trực tiếp vào thư mục dự án.
             </p>
             <pre className="text-[11px] font-mono text-slate-200 bg-[#080a0f] border border-slate-800 rounded p-2.5 overflow-x-auto">
               {stdioConfig}

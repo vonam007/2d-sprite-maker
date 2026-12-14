@@ -1,27 +1,22 @@
 {
   "name": "2d-sprite-maker",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n server,web -c cyan,magenta \"pnpm --filter @sprite-maker/server dev\" \"pnpm --filter @sprite-maker/web dev\"",
-    "build": "pnpm --filter @sprite-maker/core build && pnpm --filter @sprite-maker/server build && pnpm --filter @sprite-maker/web build",
-    "start": "node packages/server/dist/index.js",
-    "mcp": "node packages/server/dist/mcp-stdio.js",
-    "mcp:dev": "tsx packages/server/src/mcp-stdio.ts",
-    "desktop:dev": "pnpm --filter @sprite-maker/desktop dev",
-    "desktop:bundle": "pnpm --filter @sprite-maker/core build && pnpm --filter @sprite-maker/web build && pnpm --filter @sprite-maker/desktop bundle",
-    "desktop:build:linux": "pnpm desktop:bundle && pnpm --filter @sprite-maker/desktop dist:linux",
-    "desktop:build:win": "pnpm desktop:bundle && pnpm --filter @sprite-maker/desktop dist:win",
-    "desktop:build:mac": "pnpm desktop:bundle && pnpm --filter @sprite-maker/desktop dist:mac",
-    "test": "vitest run",
+    "dev": "concurrently -n go,web -c cyan,magenta \"go run ./cmd/spriteforge --port 3456 --no-open\" \"pnpm --filter @sprite-maker/web dev\"",
+    "web:build": "pnpm --filter @sprite-maker/core build && pnpm --filter @sprite-maker/web build && node scripts/sync-webui.mjs",
+    "build": "pnpm web:build && go build -trimpath -ldflags=\"-s -w -X main.Version=$(cat VERSION)\" -o dist/spriteforge ./cmd/spriteforge",
+    "build:all": "pnpm web:build && bash scripts/build-all.sh",
+    "start": "go run ./cmd/spriteforge",
+    "mcp": "go run ./cmd/spriteforge --mcp",
+    "test": "pnpm --filter @sprite-maker/core test && go test -v ./...",
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",
     "concurrently": "^9.1.0",
-    "tsx": "^4.19.0",
     "typescript": "^5.8.0",
     "vitest": "^3.1.0"
   }

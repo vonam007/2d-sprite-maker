@@ -9,9 +9,7 @@ const repoRoot = path.resolve(__dirname, '../../../..');
 const PACKAGE_FILES = [
   'package.json',
   'packages/core/package.json',
-  'packages/server/package.json',
   'packages/web/package.json',
-  'packages/desktop/package.json',
 ];
 
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -33,6 +31,19 @@ async function main() {
   }
 
   const results = [];
+
+  const versionPath = path.join(repoRoot, 'VERSION');
+  let prevVersionFile = '';
+  try {
+    prevVersionFile = (await fs.readFile(versionPath, 'utf8')).trim();
+  } catch {
+    prevVersionFile = '(missing)';
+  }
+  if (!dryRun) {
+    await fs.writeFile(versionPath, `${version}\n`, 'utf8');
+  }
+  results.push({ file: 'VERSION', from: prevVersionFile, to: version, written: !dryRun });
+
   for (const rel of PACKAGE_FILES) {
     const abs = path.join(repoRoot, rel);
     const raw = await fs.readFile(abs, 'utf8');

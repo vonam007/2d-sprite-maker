@@ -1,6 +1,6 @@
 {
   "name": "@sprite-maker/web",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -11,7 +11,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@imgly/background-removal": "^1.7.0",
     "@sprite-maker/core": "workspace:*",
     "lucide-react": "^0.487.0",
     "react": "^19.1.0",
