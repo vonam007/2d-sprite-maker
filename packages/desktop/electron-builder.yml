@@ -48,6 +48,8 @@ mac:
 linux:
   icon: build/icon.png
   category: Graphics
+  maintainer: "vonam007 <vonguyenhoainam123@gmail.com>"
+  artifactName: "SpriteForge-${version}-${arch}.${ext}"
   target:
     - target: AppImage
       arch:

@@ -4,7 +4,11 @@
   "description": "SpriteForge — Cross-Platform 2D Pixel Art, Animation & Low-Token AI MCP Studio",
   "private": true,
   "main": "./dist/main.cjs",
-  "author": "SpriteForge",
+  "homepage": "https://github.com/vonam007/2d-sprite-maker",
+  "author": {
+    "name": "vonam007",
+    "email": "vonguyenhoainam123@gmail.com"
+  },
   "license": "MIT",
   "scripts": {
     "bundle": "node scripts/bundle.mjs",
