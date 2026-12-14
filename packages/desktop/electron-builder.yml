@@ -1,0 +1,57 @@
+appId: com.spriteforge.studio
+productName: SpriteForge
+executableName: SpriteForge
+copyright: Copyright © 2026 SpriteForge
+directories:
+  output: release
+  buildResources: build
+files:
+  - "dist/**/*"
+  - "!dist/mcp-stdio.cjs"
+  - "build/icon.png"
+  - "package.json"
+extraResources:
+  - from: "dist/mcp-stdio.cjs"
+    to: "mcp-stdio.cjs"
+npmRebuild: false
+asar: true
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+
+mac:
+  icon: build/icon.png
+  identity: null
+  category: public.app-category.graphics-design
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+
+linux:
+  icon: build/icon.png
+  category: Graphics
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64

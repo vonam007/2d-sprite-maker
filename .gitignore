@@ -1,0 +1,15 @@
+node_modules/
+dist/
+data/projects/
+data/exports/
+data/.runtime.json
+/packages/desktop/release/
+/packages/desktop/build/
+/release/
+*.exe
+*.dmg
+*.AppImage
+*.deb
+*.blockmap
+*.tsbuildinfo
+.DS_Store
